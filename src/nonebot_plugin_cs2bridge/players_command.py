@@ -38,8 +38,13 @@ async def handle_players(
 
     try:
         address = (config.server_host, config.query_port)
-        info = await asyncio.to_thread(a2s.info, address)
-        players = await asyncio.to_thread(a2s.players, address)
+        info = await asyncio.to_thread(a2s.info, address, timeout=3.0, encoding="utf-8")
+        players = await asyncio.to_thread(
+            a2s.players,
+            address,
+            timeout=3.0,
+            encoding="utf-8",
+        )
 
         if not players:
             await player_query.finish("服务器当前无人在线")

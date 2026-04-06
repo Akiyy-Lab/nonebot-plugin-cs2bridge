@@ -1,6 +1,6 @@
 import time
 from asyncio import Lock
-from typing import Any
+from typing import Any, Optional
 
 from nonebot import get_driver
 from nonebot.log import logger
@@ -15,7 +15,7 @@ recent_lock = Lock()
 REPEAT_WINDOW = 30.0
 
 
-def _build_event_message(event: str, data: dict[str, Any]) -> str | None:
+def _build_event_message(event: str, data: dict[str, Any]) -> Optional[str]:
     if event == "test":
         return f"测试成功！收到 webhook: {data.get('message', '无消息')}"
 
@@ -118,13 +118,20 @@ async def cs2bridge_webhook(request: Any) -> Any:
     return _json_response(content={"status": "ok"}, status_code=200)
 
 
-webhook_path = config.webhook_path if config.webhook_path.startswith("/") else f"/{config.webhook_path}"
+webhook_path = (
+    config.webhook_path
+    if config.webhook_path.startswith("/")
+    else f"/{config.webhook_path}"
+)
 app = None
-if hasattr(driver, "get_app"):
-    try:
-        app = driver.get_app()
-    except Exception:  # noqa: BLE001
-        logger.warning("[cs2bridge] failed to get app from driver")
+app = getattr(driver, "app", None) or getattr(driver, "server_app", None)
+if app is None:
+    get_app = getattr(driver, "get_app", None)
+    if callable(get_app):
+        try:
+            app = get_app()
+        except Exception:  # noqa: BLE001
+            logger.warning("[cs2bridge] failed to get app from driver")
 
 try:
     from fastapi import FastAPI
@@ -132,7 +139,9 @@ except Exception:  # noqa: BLE001
     FastAPI = None  # type: ignore[assignment]
 
 if app is None:
-    logger.warning("[cs2bridge] app is unavailable from current driver, skip webhook route")
+    logger.warning(
+        "[cs2bridge] app is unavailable from current driver, skip webhook route"
+    )
 elif FastAPI is None or not isinstance(app, FastAPI):
     logger.warning(
         "[cs2bridge] unsupported app type {}, skip webhook route registration",
@@ -148,4 +157,6 @@ else:
     if not existing_route:
         app.post(webhook_path)(cs2bridge_webhook)
 
-    logger.info("[cs2bridge] loaded, path={}, groups={}", webhook_path, config.qq_group_ids)
+    logger.info(
+        "[cs2bridge] loaded, path={}, groups={}", webhook_path, config.qq_group_ids
+    )

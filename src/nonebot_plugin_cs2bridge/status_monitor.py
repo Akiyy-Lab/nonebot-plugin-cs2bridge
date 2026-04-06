@@ -1,4 +1,5 @@
 import asyncio
+from typing import Optional
 
 import a2s
 from nonebot import get_driver
@@ -9,10 +10,10 @@ from .sender import send_status_to_all_groups
 
 
 driver = get_driver()
-last_online: bool | None = None
+last_online: Optional[bool] = None
 last_map = ""
 last_players = ""
-status_checker_task: asyncio.Task[None] | None = None
+status_checker_task: Optional[asyncio.Task[None]] = None
 A2STimeoutException = getattr(
     getattr(a2s, "exceptions", None),
     "TimeoutException",
@@ -29,9 +30,11 @@ async def check_server_status() -> None:
     address = (config.server_host, config.query_port)
 
     try:
-        info = await asyncio.to_thread(a2s.info, address)
+        info = await asyncio.to_thread(a2s.info, address, 3.0, "utf-8")
         current_map = getattr(info, "map_name", "") or "未知"
-        current_players = f"{getattr(info, 'player_count', '?')}/{getattr(info, 'max_players', '?')}"
+        current_players = (
+            f"{getattr(info, 'player_count', '?')}/{getattr(info, 'max_players', '?')}"
+        )
 
         if last_online is False:
             message = (
@@ -48,7 +51,9 @@ async def check_server_status() -> None:
         last_players = current_players
     except A2STimeoutException:
         if last_online is True:
-            await send_status_to_all_groups("【服务器下线】 CS2 服务器已断开连接，请服主检查状态")
+            await send_status_to_all_groups(
+                "【服务器下线】 CS2 服务器已断开连接，请服主检查状态"
+            )
         elif last_online is None:
             logger.info("服务器状态首次探测为离线，跳过首次通知")
 
@@ -56,7 +61,9 @@ async def check_server_status() -> None:
     except Exception as exception:  # noqa: BLE001
         logger.warning("服务器状态轮询异常: {}", exception)
         if last_online is True:
-            await send_status_to_all_groups("【服务器下线】 CS2 服务器已断开连接，请服主检查状态")
+            await send_status_to_all_groups(
+                "【服务器下线】 CS2 服务器已断开连接，请服主检查状态"
+            )
         elif last_online is None:
             logger.info("服务器状态首次探测异常，暂不推送")
 

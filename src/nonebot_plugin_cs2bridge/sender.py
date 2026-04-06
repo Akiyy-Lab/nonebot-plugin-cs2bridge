@@ -1,3 +1,5 @@
+from typing import Optional
+
 from nonebot import get_bots
 from nonebot.adapters.onebot.v11 import Bot as OneBotV11Bot
 from nonebot.log import logger
@@ -5,7 +7,7 @@ from nonebot.log import logger
 from .config import config
 
 
-def _get_onebot_v11_bot() -> OneBotV11Bot | None:
+def _get_onebot_v11_bot() -> Optional[OneBotV11Bot]:
     for bot in get_bots().values():
         if isinstance(bot, OneBotV11Bot):
             return bot
@@ -50,4 +52,6 @@ async def send_status_to_all_groups(message: str) -> None:
             await bot.send_group_msg(group_id=group_id, message=message)
             logger.info("服务器状态推送成功 -> 群 {} (bot={})", group_id, bot.self_id)
         except Exception as exception:  # noqa: BLE001
-            logger.error("推送失败 -> 群 {} bot={} : {}", group_id, bot.self_id, exception)
+            logger.error(
+                "推送失败 -> 群 {} bot={} : {}", group_id, bot.self_id, exception
+            )
