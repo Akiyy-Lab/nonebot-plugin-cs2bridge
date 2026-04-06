@@ -1,6 +1,6 @@
 [project]
 name = "nonebot-plugin-cs2bridge"
-version = "1.1.1"
+version = "1.1.2"
 description = "CS2 Bridge plugin for NoneBot2"
 authors = [
     {name = "Akiyy-hub", email = "zcn1969391056@gmail.com"},
